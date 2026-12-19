@@ -48,7 +48,16 @@ import {
  * INISIALISASI CLOUD DATABASE (REAL-TIME & PERMANEN)
  * ============================================================================
  */
-const firebaseConfig = JSON.parse(__firebase_config);
+const firebaseConfig = {
+  apiKey: "AIzaSyD041dZNDGBDuwhUPuOLBuweHTmWvC_JhY",
+  authDomain: "scan-muka.firebaseapp.com",
+  projectId: "scan-muka",
+  storageBucket: "scan-muka.firebasestorage.app",
+  messagingSenderId: "762338191144",
+  appId: "1:762338191144:web:4ce1f40879f6323ac7121d",
+  measurementId: "G-7XB0DRZSKC"
+};
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
