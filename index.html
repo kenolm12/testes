@@ -251,74 +251,32 @@
       <form onsubmit="saveSettings(event)" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
         <div>
           <label class="block text-xs font-semibold mb-1">Batas Terlambat</label>
-          <input id="set-batas" type="time" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1">Threshold Kecocokan Wajah: <span id="set-threshold-val">78%</span></label>
-          <input id="set-threshold" type="range" min="0.60" max="0.95" step="0.01" oninput="document.getElementById('set-threshold-val').textContent = Math.round(this.value*100)+'%'" class="w-full accent-indigo-600" />
-        </div>
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
-          Simpan Pengaturan
-        </button>
-      </form>
-    </div>
-  </main>
+  <!-- ================= JAVASCRIPT MURNI + FIREBASE CDN (TANPA BUILD) ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <!-- ================= MODAL BACKUP NISN + PIN ================= -->
-  <div id="modal-backup" class="hidden-view fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <h3 class="text-lg font-bold text-slate-900">Absen Cadangan (NISN + PIN)</h3>
-      <form onsubmit="handleBackupSubmit(event)" class="space-y-3">
-        <input id="backup-nisn" type="text" required placeholder="Masukkan NISN" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <input id="backup-pin" type="password" required placeholder="Masukkan 4 digit PIN" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="toggleModal('modal-backup', false)" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-indigo-600 text-white">Catat Manual</button>
-        </div>
-      </form>
-    </div>
-  </div>
+    // GANTI objek ini dengan firebaseConfig dari Firebase Console kamu
+    const firebaseConfig = {
+  apiKey: "AIzaSyD041dZNDGBDuwhUPuOLBuweHTmWvC_JhY",
+  authDomain: "scan-muka.firebaseapp.com",
+  projectId: "scan-muka",
+  storageBucket: "scan-muka.firebasestorage.app",
+  messagingSenderId: "762338191144",
+  appId: "1:762338191144:web:4ce1f40879f6323ac7121d",
+  measurementId: "G-7XB0DRZSKC"
+};
 
-  <!-- ================= MODAL POPUP REGISTRASI ================= -->
-  <div id="modal-reg-form" class="hidden-view fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <h3 class="text-lg font-bold text-slate-900">Lengkapi Data Murid</h3>
-      <form onsubmit="saveNewStudent(event)" class="space-y-3">
-        <input id="reg-nama" type="text" required placeholder="Nama Lengkap" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <select id="reg-kelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-          <option value="X-IPA-1">X-IPA-1</option>
-          <option value="X-IPS-1">X-IPS-1</option>
-          <option value="XI-IPA-1">XI-IPA-1</option>
-          <option value="XII-IPA-1">XII-IPA-1</option>
-        </select>
-        <input id="reg-nisn" type="text" required placeholder="NISN (Unik)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <label class="flex items-start gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border">
-          <input id="reg-consent" type="checkbox" required class="mt-0.5" />
-          <span>Persetujuan Orang Tua/Wali (UU PDP) sudah diterima.</span>
-        </label>
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="toggleModal('modal-reg-form', false)" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm bg-indigo-600 text-white">Simpan</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- ================= JAVASCRIPT MURNI (TANPA BUILD) ================= -->
-  <script>
-    // State Aplikasi (tersimpan di localStorage browser)
-    const STORAGE_KEYS = {
-      students: 'sihadir_students_v1',
-      attendance: 'sihadir_attendance_v1',
-      settings: 'sihadir_settings_v1'
-    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    let students = JSON.parse(localStorage.getItem(STORAGE_KEYS.students) || '[]');
-    let attendance = JSON.parse(localStorage.getItem(STORAGE_KEYS.attendance) || '[]');
-    let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || JSON.stringify({
-      batasTerlambat: '07:15',
-      thresholdKecocokan: 0.78
-    }));
+    let students = [];
+    let attendance = [];
+    let settings = { batasTerlambat: '07:15', thresholdKecocokan: 0.78 };
+    let currentUser = null;
 
     let isAdmin = false;
     let tempEmbedding = null;
@@ -327,10 +285,54 @@
     const getTodayStr = () => new Date().toISOString().split('T')[0];
     const getTimeStr = () => new Date().toTimeString().slice(0, 5);
 
+    // Login anonim otomatis ke Firebase
+    signInAnonymously(auth).catch((err) => console.error("Auth error:", err));
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      currentUser = user;
+
+      // Sinkronisasi Real-Time Data Murid
+      onSnapshot(collection(db, "students"), (snap) => {
+        students = snap.docs.map(d => d.data());
+        updateAbsenCounter();
+        if (isAdmin) renderAdmin();
+      });
+
+      // Sinkronisasi Real-Time Absensi
+      onSnapshot(collection(db, "attendance"), (snap) => {
+        attendance = snap.docs.map(d => d.data()).sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+        updateAbsenCounter();
+        if (isAdmin) renderAdmin();
+      });
+
+      // Sinkronisasi Real-Time Pengaturan
+      onSnapshot(doc(db, "settings", "global"), (snap) => {
+        if (snap.exists()) {
+          settings = { ...settings, ...snap.data() };
+          document.getElementById('label-batas').textContent = settings.batasTerlambat;
+          if (isAdmin) renderAdmin();
+        }
+      });
+    });
+
+    // Ekspos fungsi ke global window agar tombol HTML onclick tetap berjalan
+    window.showToast = showToast;
+    window.toggleModal = toggleModal;
+    window.navigate = navigate;
+    window.triggerFaceScan = triggerFaceScan;
+    window.handleBackupSubmit = handleBackupSubmit;
+    window.handleAdminLogin = handleAdminLogin;
+    window.logoutAdmin = logoutAdmin;
+    window.switchAdminTab = switchAdminTab;
+    window.startRegScan = startRegScan;
+    window.saveNewStudent = saveNewStudent;
+    window.deleteStudent = deleteStudent;
+    window.saveSettings = saveSettings;
+    window.exportCSV = exportCSV;
+
     function saveData() {
-      localStorage.setItem(STORAGE_KEYS.students, JSON.stringify(students));
-      localStorage.setItem(STORAGE_KEYS.attendance, JSON.stringify(attendance));
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+      // Data sudah otomatis tersimpan langsung ke Firestore di setiap aksi
     }
 
     function showToast(msg, type = 'info') {
@@ -477,7 +479,7 @@
       }, 1000);
     }
 
-    function recordAttendance(student, metode) {
+    async function recordAttendance(student, metode) {
       const today = getTodayStr();
       const existing = attendance.find(a => a.studentId === student.id && a.tanggal === today);
       if (existing) {
@@ -489,8 +491,9 @@
       }
       const jam = getTimeStr();
       const status = jam <= settings.batasTerlambat ? 'Hadir' : 'Terlambat';
-      attendance.unshift({
-        id: 'att_' + Date.now(),
+      const id = 'att_' + Date.now();
+      const rec = {
+        id,
         studentId: student.id,
         nisn: student.nisn,
         nama: student.nama,
@@ -499,9 +502,8 @@
         jam,
         status,
         metode
-      });
-      saveData();
-      updateAbsenCounter();
+      };
+      await setDoc(doc(db, "attendance", id), rec);
       showAbsenOverlay(
         `<h3 class="text-2xl font-bold">Selamat pagi, ${student.nama} - ${student.kelas}</h3><p class="text-emerald-200 mt-2 text-lg">Absen berhasil pukul <strong>${jam}</strong> (${status})</p>`,
         'bg-emerald-950/90'
@@ -575,7 +577,7 @@
       }, 300);
     }
 
-    function saveNewStudent(e) {
+    async function saveNewStudent(e) {
       e.preventDefault();
       const nama = document.getElementById('reg-nama').value.trim();
       const kelas = document.getElementById('reg-kelas').value;
@@ -585,32 +587,32 @@
         return;
       }
       const pin = Math.floor(1000 + Math.random() * 9000).toString();
-      students.unshift({
-        id: 'm_' + Date.now(),
+      const id = 'm_' + Date.now();
+      await setDoc(doc(db, "students", id), {
+        id,
         nama, kelas, nisn, pinBackup: pin,
         embedding: tempEmbedding || Array.from({ length: 12 }, () => Math.random())
       });
-      saveData();
       toggleModal('modal-reg-form', false);
       document.getElementById('reg-progress-bar').style.width = '0%';
       e.target.reset();
       showToast(`Berhasil mendaftarkan ${nama}! PIN Cadangan: ${pin}`, 'success');
-      renderAdmin();
     }
 
-    function deleteStudent(id) {
-      students = students.filter(s => s.id !== id);
-      attendance = attendance.filter(a => a.studentId !== id);
-      saveData();
+    async function deleteStudent(id) {
+      await deleteDoc(doc(db, "students", id));
+      const toDelete = attendance.filter(a => a.studentId === id);
+      for (const a of toDelete) {
+        await deleteDoc(doc(db, "attendance", a.id));
+      }
       showToast('Data murid dihapus permanen.', 'success');
-      renderAdmin();
     }
 
-    function saveSettings(e) {
+    async function saveSettings(e) {
       e.preventDefault();
       settings.batasTerlambat = document.getElementById('set-batas').value;
       settings.thresholdKecocokan = parseFloat(document.getElementById('set-threshold').value);
-      saveData();
+      await setDoc(doc(db, "settings", "global"), settings);
       showToast('Pengaturan disimpan!', 'success');
     }
 
